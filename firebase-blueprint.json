@@ -1,0 +1,317 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user preferences and profile settings for HomeNext.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Preferred display name.",
+          "maxLength": 120
+        },
+        "preferredCity": {
+          "type": "string",
+          "description": "User city or service area for transparent pricing context.",
+          "maxLength": 100
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["English", "Hindi", "Hinglish"],
+          "description": "Preferred conversation language."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR", "USD", "GBP", "EUR", "AED", "SGD"],
+          "description": "Preferred currency code for user-entered quotes."
+        },
+        "remindersEnabled": {
+          "type": "boolean",
+          "description": "Whether the user wants follow-up reminders displayed in-app."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerId", "displayName", "preferredCity", "preferredLanguage", "currency", "remindersEnabled", "createdAt", "updatedAt"]
+    },
+    "ServiceHistoryRecord": {
+      "title": "ServiceHistoryRecord",
+      "description": "Persistent customer service memory record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "serviceDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "previousProblem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "workPerformed": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "productsUsed": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "importantInstructions": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "warrantyDetails": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "futureNotes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "costPaid": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "category", "serviceDate", "previousProblem", "workPerformed", "productsUsed", "importantInstructions", "warrantyDetails", "futureNotes", "costPaid", "currency", "createdAt", "updatedAt"]
+    },
+    "ChecklistRecord": {
+      "title": "ChecklistRecord",
+      "description": "Personalised interactive checklist generated from a conversation or template.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "decisionState": {
+          "type": "string",
+          "enum": ["need_now", "need_later", "not_sure", "no_need_now"]
+        },
+        "reminderDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of checklist items (max 40)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "title", "category", "decisionState", "reminderDate", "summary", "items", "createdAt", "updatedAt"]
+    },
+    "OwnedProductRecord": {
+      "title": "OwnedProductRecord",
+      "description": "Product or material already owned by the customer.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "photoNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "suitabilityNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "category", "details", "photoNote", "suitabilityNote", "createdAt", "updatedAt"]
+    },
+    "ProviderQuoteRecord": {
+      "title": "ProviderQuoteRecord",
+      "description": "Customer-entered quote or verified pricing record for service comparison.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "providerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "scope": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "inspectionFee": { "type": "number" },
+        "labourCost": { "type": "number" },
+        "partsCost": { "type": "number" },
+        "materialsCost": { "type": "number" },
+        "additionalCharges": { "type": "number" },
+        "taxes": { "type": "number" },
+        "totalCost": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 10 },
+        "priceType": {
+          "type": "string",
+          "enum": ["confirmed_quote", "indicative_estimate", "official_price"]
+        },
+        "sourceLabel": { "type": "string", "maxLength": 160 },
+        "qualifications": { "type": "string", "maxLength": 400 },
+        "ratingText": { "type": "string", "maxLength": 120 },
+        "availability": { "type": "string", "maxLength": 160 },
+        "warrantyTerms": { "type": "string", "maxLength": 400 },
+        "missingInfoNotes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "providerName", "category", "city", "scope",
+        "inspectionFee", "labourCost", "partsCost", "materialsCost",
+        "additionalCharges", "taxes", "totalCost", "currency",
+        "priceType", "sourceLabel", "qualifications", "ratingText",
+        "availability", "warrantyTerms", "missingInfoNotes",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ConversationRecord": {
+      "title": "ConversationRecord",
+      "description": "Saved HomeNext diagnostic conversation session.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "language": { "type": "string", "maxLength": 20 },
+        "decisionState": { "type": "string", "maxLength": 32 },
+        "safetyFlag": { "type": "boolean" },
+        "summary": { "type": "string", "maxLength": 1500 },
+        "messages": { "type": "array", "description": "Bounded message history (max 60)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "language", "decisionState", "safetyFlag", "summary", "messages", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User's private HomeNext profile and preferences."
+    },
+    "/users/{userId}/serviceHistory/{recordId}": {
+      "schema": { "$ref": "#/entities/ServiceHistoryRecord" },
+      "description": "User's persistent home service history records."
+    },
+    "/users/{userId}/checklists/{checklistId}": {
+      "schema": { "$ref": "#/entities/ChecklistRecord" },
+      "description": "User's personalised interactive checklists."
+    },
+    "/users/{userId}/ownedProducts/{productId}": {
+      "schema": { "$ref": "#/entities/OwnedProductRecord" },
+      "description": "User's owned home maintenance products and materials."
+    },
+    "/users/{userId}/providerQuotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/ProviderQuoteRecord" },
+      "description": "User's entered provider quotes and cost breakdowns."
+    },
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/ConversationRecord" },
+      "description": "User's saved HomeNext assistant conversations."
+    }
+  }
+}

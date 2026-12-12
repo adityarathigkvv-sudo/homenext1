@@ -1,0 +1,373 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNonNegNumber(val) {
+      return (val is int || val is float) && val >= 0;
+    }
+
+    // Validation blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'preferredCity', 'preferredLanguage',
+          'currency', 'remindersEnabled', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'preferredCity', 'preferredLanguage',
+          'currency', 'remindersEnabled', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.displayName, 0, 120)
+        && isValidString(data.preferredCity, 0, 100)
+        && data.preferredLanguage in ['English', 'Hindi', 'Hinglish']
+        && data.currency in ['INR', 'USD', 'GBP', 'EUR', 'AED', 'SGD']
+        && data.remindersEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: ServiceHistoryRecord
+    function isValidServiceHistory(data) {
+      return data.keys().hasAll([
+          'ownerId', 'category', 'serviceDate', 'previousProblem',
+          'workPerformed', 'productsUsed', 'importantInstructions',
+          'warrantyDetails', 'futureNotes', 'costPaid', 'currency',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'category', 'serviceDate', 'previousProblem',
+          'workPerformed', 'productsUsed', 'importantInstructions',
+          'warrantyDetails', 'futureNotes', 'costPaid', 'currency',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.category, 1, 64)
+        && isValidString(data.serviceDate, 1, 32)
+        && isValidString(data.previousProblem, 1, 1000)
+        && isValidString(data.workPerformed, 0, 1000)
+        && isValidString(data.productsUsed, 0, 500)
+        && isValidString(data.importantInstructions, 0, 1000)
+        && isValidString(data.warrantyDetails, 0, 500)
+        && isValidString(data.futureNotes, 0, 1000)
+        && isNonNegNumber(data.costPaid)
+        && isValidString(data.currency, 1, 10)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: ChecklistRecord
+    function isValidChecklist(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'category', 'decisionState',
+          'reminderDate', 'summary', 'items', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'category', 'decisionState',
+          'reminderDate', 'summary', 'items', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 1, 160)
+        && isValidString(data.category, 1, 64)
+        && data.decisionState in ['need_now', 'need_later', 'not_sure', 'no_need_now']
+        && isValidString(data.reminderDate, 0, 32)
+        && isValidString(data.summary, 0, 1200)
+        && data.items is list
+        && data.items.size() <= 40
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: OwnedProductRecord
+    function isValidOwnedProduct(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'category', 'details',
+          'photoNote', 'suitabilityNote', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'category', 'details',
+          'photoNote', 'suitabilityNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.name, 1, 160)
+        && isValidString(data.category, 1, 64)
+        && isValidString(data.details, 0, 800)
+        && isValidString(data.photoNote, 0, 400)
+        && isValidString(data.suitabilityNote, 0, 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: ProviderQuoteRecord
+    function isValidProviderQuote(data) {
+      return data.keys().hasAll([
+          'ownerId', 'providerName', 'category', 'city', 'scope',
+          'inspectionFee', 'labourCost', 'partsCost', 'materialsCost',
+          'additionalCharges', 'taxes', 'totalCost', 'currency',
+          'priceType', 'sourceLabel', 'qualifications', 'ratingText',
+          'availability', 'warrantyTerms', 'missingInfoNotes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'providerName', 'category', 'city', 'scope',
+          'inspectionFee', 'labourCost', 'partsCost', 'materialsCost',
+          'additionalCharges', 'taxes', 'totalCost', 'currency',
+          'priceType', 'sourceLabel', 'qualifications', 'ratingText',
+          'availability', 'warrantyTerms', 'missingInfoNotes',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.providerName, 1, 160)
+        && isValidString(data.category, 1, 64)
+        && isValidString(data.city, 0, 100)
+        && isValidString(data.scope, 0, 800)
+        && isNonNegNumber(data.inspectionFee)
+        && isNonNegNumber(data.labourCost)
+        && isNonNegNumber(data.partsCost)
+        && isNonNegNumber(data.materialsCost)
+        && isNonNegNumber(data.additionalCharges)
+        && isNonNegNumber(data.taxes)
+        && isNonNegNumber(data.totalCost)
+        && isValidString(data.currency, 1, 10)
+        && data.priceType in ['confirmed_quote', 'indicative_estimate', 'official_price']
+        && isValidString(data.sourceLabel, 0, 160)
+        && isValidString(data.qualifications, 0, 400)
+        && isValidString(data.ratingText, 0, 120)
+        && isValidString(data.availability, 0, 160)
+        && isValidString(data.warrantyTerms, 0, 400)
+        && isValidString(data.missingInfoNotes, 0, 400)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: ConversationRecord
+    function isValidConversation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'category', 'language',
+          'decisionState', 'safetyFlag', 'summary', 'messages',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'category', 'language',
+          'decisionState', 'safetyFlag', 'summary', 'messages',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.title, 1, 160)
+        && isValidString(data.category, 1, 64)
+        && isValidString(data.language, 1, 20)
+        && isValidString(data.decisionState, 0, 32)
+        && data.safetyFlag is bool
+        && isValidString(data.summary, 0, 1500)
+        && data.messages is list
+        && data.messages.size() <= 60
+        && (data.messages.size() == 0 || data.messages[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      // Private profile settings
+      match /private/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(docId) && docId == 'profile';
+        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && docId == 'profile'
+          && isValidUserProfile(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && docId == 'profile'
+          && isValidUserProfile(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'preferredCity', 'preferredLanguage',
+            'currency', 'remindersEnabled', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(docId);
+      }
+
+      // Service History Records
+      match /serviceHistory/{recordId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(recordId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordId)
+          && isValidServiceHistory(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(recordId)
+          && isValidServiceHistory(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'category', 'serviceDate', 'previousProblem', 'workPerformed',
+            'productsUsed', 'importantInstructions', 'warrantyDetails',
+            'futureNotes', 'costPaid', 'currency', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(recordId);
+      }
+
+      // Interactive Checklists
+      match /checklists/{checklistId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(checklistId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(checklistId)
+          && isValidChecklist(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(checklistId)
+          && isValidChecklist(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['items', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['decisionState', 'reminderDate', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'decisionState', 'reminderDate', 'summary', 'items', 'updatedAt'])
+          );
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(checklistId);
+      }
+
+      // Owned Products & Materials
+      match /ownedProducts/{productId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(productId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(productId)
+          && isValidOwnedProduct(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(productId)
+          && isValidOwnedProduct(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'category', 'details', 'photoNote', 'suitabilityNote', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(productId);
+      }
+
+      // Customer-Entered Provider Quotes
+      match /providerQuotes/{quoteId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(quoteId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(quoteId)
+          && isValidProviderQuote(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(quoteId)
+          && isValidProviderQuote(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'providerName', 'category', 'city', 'scope',
+            'inspectionFee', 'labourCost', 'partsCost', 'materialsCost',
+            'additionalCharges', 'taxes', 'totalCost', 'currency',
+            'priceType', 'sourceLabel', 'qualifications', 'ratingText',
+            'availability', 'warrantyTerms', 'missingInfoNotes', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(quoteId);
+      }
+
+      // Saved Conversations
+      match /conversations/{conversationId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(conversationId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(conversationId)
+          && isValidConversation(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(conversationId)
+          && isValidConversation(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'language', 'decisionState',
+            'safetyFlag', 'summary', 'messages', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser() && isOwner(userId) && isValidId(userId) && isValidId(conversationId);
+      }
+    }
+  }
+}

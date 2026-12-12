@@ -1,0 +1,6 @@
+{
+  "name": "HomeNext",
+  "description": "Your personal home service assistant for understanding home problems, planning services, preparing tailored checklists, and comparing genuine costs with confidence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
